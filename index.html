@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANCLIVEPA — Dashboard de Campanhas · Junho 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-app: #070d1a;
+    --bg-card: #0d1625;
+    --bg-card-hover: #111d30;
+    --bg-sidebar: #080f1e;
+    --border: rgba(255,255,255,0.06);
+    --border-accent: rgba(255,255,255,0.12);
+    --text-primary: #f0f4ff;
+    --text-secondary: #8b9bc8;
+    --text-muted: #4a5578;
+    --color-meta: #8b5cf6;
+    --color-meta-dim: rgba(139,92,246,0.15);
+    --color-goog: #3b82f6;
+    --color-goog-dim: rgba(59,130,246,0.15);
+    --color-green: #10b981;
+    --color-green-dim: rgba(16,185,129,0.15);
+    --color-red: #ef4444;
+    --color-red-dim: rgba(239,68,68,0.15);
+    --color-yellow: #f59e0b;
+    --color-yellow-dim: rgba(245,158,11,0.15);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0;
+  }
+
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-logo .brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .sidebar-logo .period {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .sidebar-nav {
+    padding: 16px 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 8px 8px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.15s;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+
+  .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+  .nav-item.active { background: rgba(139,92,246,0.12); color: var(--color-meta); }
+
+  .nav-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* MAIN */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+  }
+
+  .main.active { display: flex; }
+
+  .topbar {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-app);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .topbar h1 { font-size: 16px; font-weight: 600; }
+  .topbar .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+  }
+
+  .badge-purple { background: var(--color-meta-dim); color: var(--color-meta); }
+  .badge-blue { background: var(--color-goog-dim); color: var(--color-goog); }
+  .badge-green { background: var(--color-green-dim); color: var(--color-green); }
+  .badge-red { background: var(--color-red-dim); color: var(--color-red); }
+  .badge-yellow { background: var(--color-yellow-dim); color: var(--color-yellow); }
+
+  .content { padding: 24px 28px; flex: 1; }
+
+  /* GRID */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+
+  /* CARDS */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* KPI CARD */
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .kpi-label { font-size: 12px; color: var(--text-secondary); }
+
+  .kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 8px;
+    padding: 3px 8px;
+    border-radius: 20px;
+  }
+
+  .kpi-delta.up { background: var(--color-green-dim); color: var(--color-green); }
+  .kpi-delta.down { background: var(--color-red-dim); color: var(--color-red); }
+  .kpi-delta.warn { background: var(--color-yellow-dim); color: var(--color-yellow); }
+
+  .kpi-accent-purple .kpi-value { color: var(--color-meta); }
+  .kpi-accent-blue .kpi-value { color: var(--color-goog); }
+  .kpi-accent-green .kpi-value { color: var(--color-green); }
+  .kpi-accent-yellow .kpi-value { color: var(--color-yellow); }
+
+  /* CHART */
+  .chart-container { position: relative; width: 100%; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .td-name { color: var(--text-primary); font-weight: 500; max-width: 200px; }
+  .td-mono { font-family: 'SF Mono', monospace; font-size: 11px; }
+
+  /* CPL BAR */
+  .cpl-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .cpl-bar {
+    flex: 1; height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .cpl-bar-fill { height: 100%; border-radius: 2px; }
+
+  /* INSIGHT CARD */
+  .insight-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+
+  .insight-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .insight-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .insight-body { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+
+  /* RECOMENDAÇÃO */
+  .rec-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    border-left: 3px solid transparent;
+  }
+
+  .rec-card.urgente { border-left-color: var(--color-red); }
+  .rec-card.alta { border-left-color: var(--color-yellow); }
+  .rec-card.media { border-left-color: var(--color-goog); }
+
+  .rec-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .rec-title { font-size: 13px; font-weight: 600; }
+  .rec-body { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+  .rec-meta { display: flex; gap: 8px; margin-top: 10px; }
+
+  /* ANOMALY BADGE */
+  .anomaly-row { background: rgba(239,68,68,0.04); }
+  .anomaly-row td { color: var(--text-primary); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+  /* PLATFORM INDICATOR */
+  .platform-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 600;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .platform-pill.meta { background: var(--color-meta-dim); color: var(--color-meta); }
+  .platform-pill.google { background: var(--color-goog-dim); color: var(--color-goog); }
+
+  .section-header {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">ANCLIVEPA-SP</div>
+    <div class="period">Junho 2026 · Relatório de Campanhas</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Análise</div>
+    <button class="nav-item active" onclick="showTab('visao-geral')">
+      <span class="nav-dot" style="background:#8b5cf6"></span>
+      Visão Geral
+    </button>
+    <button class="nav-item" onclick="showTab('google-ads')">
+      <span class="nav-dot" style="background:#3b82f6"></span>
+      Google Ads
+    </button>
+    <button class="nav-item" onclick="showTab('meta-ads')">
+      <span class="nav-dot" style="background:#8b5cf6"></span>
+      Meta Ads
+    </button>
+
+    <div class="nav-label" style="margin-top:8px">Estratégia</div>
+    <button class="nav-item" onclick="showTab('funil')">
+      <span class="nav-dot" style="background:#10b981"></span>
+      Funil de Vendas
+    </button>
+    <button class="nav-item" onclick="showTab('relatorios')">
+      <span class="nav-dot" style="background:#f59e0b"></span>
+      Relatórios IA
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    Gerado em 01/07/2026<br>
+    Squad analise-campanhas
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- TAB: VISÃO GERAL -->
+<!-- ═══════════════════════════════════════ -->
+<main class="main active" id="tab-visao-geral">
+  <div class="topbar">
+    <div>
+      <h1>Visão Geral</h1>
+      <div class="subtitle">01/06/2026 a 30/06/2026 · Meta Ads + Google Ads</div>
+    </div>
+    <span class="badge badge-purple">Junho 2026</span>
+  </div>
+
+  <div class="content">
+    <!-- KPIs PRINCIPAIS -->
+    <div class="grid-3">
+      <div class="card kpi-accent-purple">
+        <div class="card-title">Gasto Total</div>
+        <div class="kpi-value">R$47.325</div>
+        <div class="kpi-label">Meta R$42.847 · Google R$4.479</div>
+        <div class="kpi-delta warn">↑ +4,2% vs maio</div>
+      </div>
+      <div class="card kpi-accent-green">
+        <div class="card-title">Total de Leads</div>
+        <div class="kpi-value">2.412</div>
+        <div class="kpi-label">Meta 2.112 · Google 300</div>
+        <div class="kpi-delta down">↓ -4,9% vs maio</div>
+      </div>
+      <div class="card kpi-accent-yellow">
+        <div class="card-title">CPL Blended</div>
+        <div class="kpi-value">R$19,62</div>
+        <div class="kpi-label">Custo por lead consolidado</div>
+        <div class="kpi-delta down">↑ +9,3% vs maio R$17,95</div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">Impressões Totais</div>
+        <div class="kpi-value" style="font-size:22px">2,07M</div>
+        <div class="kpi-label">Meta 2.050.505 · Google 25.074</div>
+        <div class="kpi-delta down">↓ -16,5% vs maio</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Frequência Meta</div>
+        <div class="kpi-value" style="font-size:22px;color:var(--color-red)">7,09x</div>
+        <div class="kpi-label">Acima do teto crítico (4x)</div>
+        <div class="kpi-delta down">↑ +24,4% vs maio 5,7x</div>
+      </div>
+      <div class="card">
+        <div class="card-title">CPA Google Ads</div>
+        <div class="kpi-value" style="font-size:22px;color:var(--color-yellow)">R$14,94</div>
+        <div class="kpi-label">300 conversões no período</div>
+        <div class="kpi-delta down">↑ +28,3% vs maio R$11,65</div>
+      </div>
+    </div>
+
+    <!-- GRÁFICOS -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          Distribuição do Investimento
+          <span class="badge badge-purple">Junho 2026</span>
+        </div>
+        <div class="chart-container" style="height:220px">
+          <canvas id="chartDonut"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Leads por Plataforma (Tendência)
+          <span class="badge badge-blue">Comparativo</span>
+        </div>
+        <div class="chart-container" style="height:220px">
+          <canvas id="chartLeadsTrend"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANOMALIAS -->
+    <div class="section-header">⚠️ Anomalias Identificadas</div>
+    <div class="card" style="margin-bottom:20px">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Anomalia</th>
+            <th>Plataforma</th>
+            <th>Variação</th>
+            <th>Prioridade</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="anomaly-row">
+            <td class="td-name">Google Ads: conversões -21,1% com custo igual</td>
+            <td><span class="platform-pill google">Google</span></td>
+            <td class="td-mono" style="color:var(--color-red)">-21,1% conv / +28,3% CPA</td>
+            <td><span class="badge badge-red">🔴 Crítica</span></td>
+          </tr>
+          <tr class="anomaly-row">
+            <td class="td-name">Meta: frequência 7,09x (acima do teto 4x)</td>
+            <td><span class="platform-pill meta">Meta</span></td>
+            <td class="td-mono" style="color:var(--color-red)">+24,4% vs maio</td>
+            <td><span class="badge badge-red">🔴 Crítica</span></td>
+          </tr>
+          <tr>
+            <td class="td-name">Meta: CPC subiu 35,6% (R$2,05 → R$2,78)</td>
+            <td><span class="platform-pill meta">Meta</span></td>
+            <td class="td-mono" style="color:var(--color-yellow)">+35,6%</td>
+            <td><span class="badge badge-yellow">🟠 Alta</span></td>
+          </tr>
+          <tr>
+            <td class="td-name">Meta: alcance -19,3% com gasto +4,5%</td>
+            <td><span class="platform-pill meta">Meta</span></td>
+            <td class="td-mono" style="color:var(--color-yellow)">-19,3% alcance</td>
+            <td><span class="badge badge-yellow">🟠 Alta</span></td>
+          </tr>
+          <tr>
+            <td class="td-name">Spread CPL Meta: R$8,09 a R$33,38 (4,1x)</td>
+            <td><span class="platform-pill meta">Meta</span></td>
+            <td class="td-mono" style="color:var(--color-goog)">4,1x de diferença</td>
+            <td><span class="badge badge-blue">🟡 Média</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- TAB: GOOGLE ADS -->
+<!-- ═══════════════════════════════════════ -->
+<main class="main" id="tab-google-ads">
+  <div class="topbar">
+    <div>
+      <h1>Google Ads</h1>
+      <div class="subtitle">Conta 280-244-3115 · Junho 2026</div>
+    </div>
+    <span class="badge badge-blue">Search + YouTube</span>
+  </div>
+
+  <div class="content">
+    <div class="grid-4">
+      <div class="card kpi-accent-blue">
+        <div class="card-title">Gasto</div>
+        <div class="kpi-value" style="font-size:22px">R$4.479</div>
+        <div class="kpi-delta warn">↑ +1,2% vs maio</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Conversões</div>
+        <div class="kpi-value" style="font-size:22px;color:var(--color-red)">299</div>
+        <div class="kpi-delta down">↓ -21,1% vs maio</div>
+      </div>
+      <div class="card">
+        <div class="card-title">CPA</div>
+        <div class="kpi-value" style="font-size:22px;color:var(--color-yellow)">R$14,94</div>
+        <div class="kpi-delta down">↑ +28,3% vs maio</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Search IS</div>
+        <div class="kpi-value" style="font-size:22px;color:var(--color-green)">19,2%</div>
+        <div class="kpi-delta up">↑ +3,4p.p. vs maio</div>
+      </div>
+    </div>
+
+    <!-- GRÁFICO CONVERSÕES DIÁRIAS -->
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">
+        Conversões Diárias — Search Campaign
+        <span class="badge badge-blue">Junho 2026</span>
+      </div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="chartGoogleDaily"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- CAMPANHAS -->
+      <div class="card">
+        <div class="card-title">Campanhas</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Campanha</th><th>Gasto</th><th>Conv.</th><th>CPA</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-name">[SEARCH] Portal Anclivepa</td>
+              <td class="td-mono">R$4.427</td>
+              <td class="td-mono">299,9</td>
+              <td class="td-mono" style="color:var(--color-yellow)">R$14,77</td>
+            </tr>
+            <tr>
+              <td class="td-name">[YOUTUBE] VI MasterClass</td>
+              <td class="td-mono">R$50</td>
+              <td class="td-mono">0</td>
+              <td class="td-mono" style="color:var(--text-muted)">Alcance</td>
+            </tr>
+            <tr>
+              <td class="td-name">[YOUTUBE] VI MasterClass (v2)</td>
+              <td class="td-mono">R$1</td>
+              <td class="td-mono">0</td>
+              <td class="td-mono" style="color:var(--text-muted)">Pausada</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- KEYWORDS TOP -->
+      <div class="card">
+        <div class="card-title">Top Keywords</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Keyword</th><th>Cliques</th><th>CPC</th><th>QS</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-name">anclivepa sp</td>
+              <td class="td-mono">3.010</td>
+              <td class="td-mono">R$0,73</td>
+              <td><span class="badge badge-green">10/10</span></td>
+            </tr>
+            <tr>
+              <td class="td-name">anclivepa</td>
+              <td class="td-mono">1.457</td>
+              <td class="td-mono">R$0,79</td>
+              <td><span class="badge badge-green">10/10</span></td>
+            </tr>
+            <tr>
+              <td class="td-name">pós grad. medicina vet.</td>
+              <td class="td-mono">418</td>
+              <td class="td-mono">R$1,24</td>
+              <td><span class="badge badge-green">9/10</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ALERTA -->
+    <div class="card" style="border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.04)">
+      <div class="card-title" style="color:var(--color-red)">⚠️ Alerta de Performance</div>
+      <p style="font-size:13px; color:var(--text-secondary); line-height:1.6">
+        Conversões caíram <strong style="color:var(--color-red)">21,1%</strong> em junho com gasto praticamente idêntico ao de maio.
+        O Search Impression Share <em>aumentou</em> (+3,4 p.p.), o que indica que o problema não é cobertura de keywords —
+        mas sim a taxa de conversão pós-clique (landing page) ou a qualidade das buscas atraídas pelo Smart Bidding.
+        <strong>Ação urgente: auditar a landing page e os targets de conversão da campanha Search.</strong>
+      </p>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- TAB: META ADS -->
+<!-- ═══════════════════════════════════════ -->
+<main class="main" id="tab-meta-ads">
+  <div class="topbar">
+    <div>
+      <h1>Meta Ads</h1>
+      <div class="subtitle">Conta act_521631610047194 · ANCLIVEPA · Junho 2026</div>
+    </div>
+    <span class="badge badge-purple">28 Campanhas</span>
+  </div>
+
+  <div class="content">
+    <div class="grid-4">
+      <div class="card kpi-accent-purple">
+        <div class="card-title">Gasto</div>
+        <div class="kpi-value" style="font-size:22px">R$42.847</div>
+        <div class="kpi-delta warn">↑ +4,5% vs maio</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Leads</div>
+        <div class="kpi-value" style="font-size:22px;color:var(--color-green)">2.112</div>
+        <div class="kpi-delta up">↑ +0,8% vs maio</div>
+      </div>
+      <div class="card">
+        <div class="card-title">CPL Médio</div>
+        <div class="kpi-value" style="font-size:22px;color:var(--color-yellow)">R$20,29</div>
+        <div class="kpi-delta down">↑ +3,7% vs maio</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Frequência</div>
+        <div class="kpi-value" style="font-size:22px;color:var(--color-red)">7,09x</div>
+        <div class="kpi-delta down">↑ CRÍTICO — limite 4x</div>
+      </div>
+    </div>
+
+    <!-- GRÁFICO BARRAS META -->
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">
+        CPL por Campanha (Top 9 por gasto)
+        <span class="badge badge-purple">Meta Ads</span>
+      </div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="chartMetaCPL"></canvas>
+      </div>
+    </div>
+
+    <!-- TABELA CAMPANHAS -->
+    <div class="card">
+      <div class="card-title">Ranking de Campanhas por CPL</div>
+      <table class="data-table">
+        <thead>
+          <tr><th>#</th><th>Campanha</th><th>Gasto</th><th>Leads</th><th>CPL</th><th>Performance</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="td-mono" style="color:var(--color-green)">1</td>
+            <td class="td-name">Ancliplay</td>
+            <td class="td-mono">R$486</td>
+            <td class="td-mono">60</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$8,09
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:24%;background:var(--color-green)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-green">⭐ Excelente</span></td>
+          </tr>
+          <tr>
+            <td class="td-mono" style="color:var(--color-green)">2</td>
+            <td class="td-name">Doença Renal Crônica (online)</td>
+            <td class="td-mono">R$646</td>
+            <td class="td-mono">68</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$9,50
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:28%;background:var(--color-green)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-green">⭐ Excelente</span></td>
+          </tr>
+          <tr>
+            <td class="td-mono" style="color:var(--color-green)">3</td>
+            <td class="td-name">DRC Online (v2)</td>
+            <td class="td-mono">R$575</td>
+            <td class="td-mono">42</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$13,69
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:41%;background:var(--color-green)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-green">Bom</span></td>
+          </tr>
+          <tr>
+            <td class="td-mono">4</td>
+            <td class="td-name">Endocrinologia e Metabologia</td>
+            <td class="td-mono">R$4.325</td>
+            <td class="td-mono">261</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$16,57
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:50%;background:var(--color-meta)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-purple">Bom</span></td>
+          </tr>
+          <tr>
+            <td class="td-mono">5</td>
+            <td class="td-name">Medicina Veterinária Integrativa</td>
+            <td class="td-mono">R$4.321</td>
+            <td class="td-mono">267</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$16,18
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:49%;background:var(--color-meta)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-purple">Bom</span></td>
+          </tr>
+          <tr>
+            <td class="td-mono">6</td>
+            <td class="td-name">Pneumologia de Cães e Gatos</td>
+            <td class="td-mono">R$4.471</td>
+            <td class="td-mono">197</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$22,70
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:68%;background:var(--color-yellow)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-yellow">Atenção</span></td>
+          </tr>
+          <tr>
+            <td class="td-mono">7</td>
+            <td class="td-name">Neurologia e Neurocirurgia</td>
+            <td class="td-mono">R$4.359</td>
+            <td class="td-mono">180</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$24,22
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:73%;background:var(--color-red)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-red">Alto</span></td>
+          </tr>
+          <tr>
+            <td class="td-mono">8</td>
+            <td class="td-name">Fisiatria de Cães e Gatos</td>
+            <td class="td-mono">R$4.288</td>
+            <td class="td-mono">159</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$26,97
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:81%;background:var(--color-red)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-red">Crítico</span></td>
+          </tr>
+          <tr>
+            <td class="td-mono">9</td>
+            <td class="td-name">Dermatologia Felina (v2)</td>
+            <td class="td-mono">R$300</td>
+            <td class="td-mono">9</td>
+            <td>
+              <div class="cpl-bar-wrap">
+                R$33,38
+                <div class="cpl-bar"><div class="cpl-bar-fill" style="width:100%;background:var(--color-red)"></div></div>
+              </div>
+            </td>
+            <td><span class="badge badge-red">🚨 Pausar</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- TAB: FUNIL -->
+<!-- ═══════════════════════════════════════ -->
+<main class="main" id="tab-funil">
+  <div class="topbar">
+    <div>
+      <h1>Funil de Vendas</h1>
+      <div class="subtitle">Análise por etapa do funil · Junho 2026</div>
+    </div>
+    <span class="badge badge-green">3 Etapas</span>
+  </div>
+
+  <div class="content">
+    <div class="grid-3">
+      <div class="card" style="border-top: 3px solid var(--color-meta)">
+        <div class="card-title">🔼 TOPO — Alcance</div>
+        <div style="font-size:24px;font-weight:700;color:var(--color-meta);margin:8px 0">289.342</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Pessoas únicas alcançadas (Meta)</div>
+        <div style="font-size:11px;color:var(--text-muted)">+ 25.074 impressões (Google)</div>
+        <div class="kpi-delta down" style="margin-top:10px">↓ -19,3% vs maio (saturação)</div>
+      </div>
+      <div class="card" style="border-top: 3px solid var(--color-yellow)">
+        <div class="card-title">➡️ MEIO — Engajamento</div>
+        <div style="font-size:24px;font-weight:700;color:var(--color-yellow);margin:8px 0">20.813</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Cliques totais (Meta 15.434 + Google 5.379)</div>
+        <div style="font-size:11px;color:var(--text-muted)">Taxa de clique: 1,00% blended</div>
+        <div class="kpi-delta down" style="margin-top:10px">↓ -11,3% vs maio (CPC subindo)</div>
+      </div>
+      <div class="card" style="border-top: 3px solid var(--color-green)">
+        <div class="card-title">⬇️ FUNDO — Conversões</div>
+        <div style="font-size:24px;font-weight:700;color:var(--color-green);margin:8px 0">2.412</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Leads/conversões (Meta 2.112 + Google 300)</div>
+        <div style="font-size:11px;color:var(--text-muted)">Taxa de conversão: 11,6% dos cliques</div>
+        <div class="kpi-delta down" style="margin-top:10px">↓ -4,9% vs maio</div>
+      </div>
+    </div>
+
+    <!-- GRÁFICO FUNIL -->
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">
+        Performance por Etapa do Funil
+        <span class="badge badge-green">Junho vs Maio</span>
+      </div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="chartFunil"></canvas>
+      </div>
+    </div>
+
+    <!-- ANÁLISE DE CLUSTERS -->
+    <div class="section-header">🎯 Clusters de Performance Meta Ads</div>
+    <div class="grid-3">
+      <div class="card" style="border:1px solid var(--color-green-dim)">
+        <div class="card-title" style="color:var(--color-green)">Cluster A — CPL Excelente</div>
+        <div style="font-size:11px;color:var(--text-secondary);line-height:1.6">
+          <strong style="color:var(--text-primary)">CPL: R$8 – R$14</strong><br>
+          Ancliplay · DRC Online (x2)<br><br>
+          Cursos online de menor ticket, alta demanda, menor fricção na jornada.
+          <strong style="color:var(--color-green)">Recomendar aumento de budget +30%.</strong>
+        </div>
+      </div>
+      <div class="card" style="border:1px solid var(--color-meta-dim)">
+        <div class="card-title" style="color:var(--color-meta)">Cluster B — CPL Aceitável</div>
+        <div style="font-size:11px;color:var(--text-secondary);line-height:1.6">
+          <strong style="color:var(--text-primary)">CPL: R$15 – R$22</strong><br>
+          Endocrinologia · Integrativa · Pneumologia · Hematologia · Odontologia · Patologia<br><br>
+          Especializações com performance dentro da meta. Manter budget e testar novos criativos.
+        </div>
+      </div>
+      <div class="card" style="border:1px solid var(--color-red-dim)">
+        <div class="card-title" style="color:var(--color-red)">Cluster C — CPL Crítico</div>
+        <div style="font-size:11px;color:var(--text-secondary);line-height:1.6">
+          <strong style="color:var(--text-primary)">CPL: R$23+</strong><br>
+          Fisiatria · Neurologia · Clínica Médica · Dermatologia Felina<br><br>
+          Cursos com menor demanda ou saturação de audiência.
+          <strong style="color:var(--color-red)">Reduzir budget -20% e renovar criativos.</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- TAB: RELATÓRIOS IA -->
+<!-- ═══════════════════════════════════════ -->
+<main class="main" id="tab-relatorios">
+  <div class="topbar">
+    <div>
+      <h1>Relatórios IA</h1>
+      <div class="subtitle">Insights, análises e recomendações geradas pela squad analise-campanhas</div>
+    </div>
+    <span class="badge badge-yellow">6 Insights · 5 Recomendações</span>
+  </div>
+
+  <div class="content">
+    <div class="section-header">💡 Insights com Nível de Confiança</div>
+
+    <div class="insight-card">
+      <div class="insight-icon" style="background:var(--color-red-dim)">📉</div>
+      <div>
+        <div class="insight-title">Google Ads está em queda estrutural de performance</div>
+        <div class="insight-body">Conversões caíram 21,1% com gasto praticamente igual. O Search Impression Share aumentou (+3,4 p.p.), indicando que o problema não é cobertura de keywords — mas taxa de conversão pós-clique (landing page) ou qualidade das buscas atraídas pelo Smart Bidding. Hipóteses: landing page com problema de conversão, algoritmo em modo de exploração, ou aumento de competição.</div>
+        <div style="margin-top:8px"><span class="badge badge-red">Confiança 95%</span> <span class="badge badge-red">🔴 Crítico</span></div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon" style="background:var(--color-red-dim)">🔥</div>
+      <div>
+        <div class="insight-title">Saturação de audiência no Meta é iminente</div>
+        <div class="insight-body">Frequência de 7,09x + queda de alcance -19,3% + CPC +35,6% são os três sinais clássicos de saturação. O algoritmo reexibe para as mesmas pessoas porque não encontra novos usuários relevantes. Maio já mostrava sinais (5,7x). Junho confirma a tendência acelerada.</div>
+        <div style="margin-top:8px"><span class="badge badge-red">Confiança 90%</span> <span class="badge badge-red">🔴 Crítico</span></div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon" style="background:var(--color-meta-dim)">🎯</div>
+      <div>
+        <div class="insight-title">CPL Meta esconde 3 clusters com perfis completamente diferentes</div>
+        <div class="insight-body">Cluster A (R$8–R$14): cursos online de menor ticket com alta demanda — devem receber mais budget. Cluster B (R$15–R$22): especializações com performance OK. Cluster C (R$23+): cursos com menor demanda ou saturação — precisam de novos criativos ou corte de budget. O spread de 4,1x indica oportunidade de realocação inteligente.</div>
+        <div style="margin-top:8px"><span class="badge badge-purple">Confiança 92%</span> <span class="badge badge-yellow">🟠 Alta</span></div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon" style="background:var(--color-red-dim)">🐱</div>
+      <div>
+        <div class="insight-title">Dermatologia Felina com performance crítica em ambas as versões</div>
+        <div class="insight-body">Duas campanhas gastaram R$997 e geraram apenas 34 leads a CPL médio R$29,32 — pior CPL consolidado da conta. Indica problema de público, criativo ou oferta. Possível desalinhamento entre anúncio voltado a tutores de gatos vs público correto (veterinários especialistas em felinos).</div>
+        <div style="margin-top:8px"><span class="badge badge-red">Confiança 88%</span> <span class="badge badge-yellow">🟠 Alta</span></div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon" style="background:var(--color-goog-dim)">⚠️</div>
+      <div>
+        <div class="insight-title">Google depende de 2 keywords branded para 84% das conversões</div>
+        <div class="insight-body">"anclivepa sp" e "anclivepa" geram 82% dos cliques e ~84% das conversões. Qualquer movimento competitivo nessas keywords pode colapsar a performance. A keyword "pós graduação medicina veterinária" (QS9, 418 cliques) representa a única diversificação atual — e ainda tem capacidade de escala.</div>
+        <div style="margin-top:8px"><span class="badge badge-blue">Confiança 75%</span> <span class="badge badge-blue">🟡 Média</span></div>
+      </div>
+    </div>
+
+    <div class="section-header" style="margin-top:24px">📋 Recomendações Priorizadas</div>
+
+    <div class="rec-card urgente">
+      <div class="rec-header">
+        <span class="badge badge-red">🔴 URGENTE</span>
+        <span class="rec-title">R1 — Auditar Google Ads: landing page e Smart Bidding</span>
+      </div>
+      <div class="rec-body">Verificar Google Analytics: taxa de conversão da landing page em junho vs maio. Checar se houve mudança de alvo de conversão no Smart Bidding. Verificar se a campanha Search entrou em modo de "exploração" com CPA meta muito agressivo.</div>
+      <div class="rec-meta">
+        <span class="badge badge-green">Meta: recuperar 50–80 conversões/mês</span>
+        <span class="badge badge-blue">Prazo: 48h</span>
+      </div>
+    </div>
+
+    <div class="rec-card urgente">
+      <div class="rec-header">
+        <span class="badge badge-red">🔴 URGENTE</span>
+        <span class="rec-title">R2 — Expandir audiências Meta para combater saturação</span>
+      </div>
+      <div class="rec-body">Criar 3 novos conjuntos de anúncio: (1) LAL 1% de leads dos últimos 90 dias, (2) Interesse em veterinária + exclusão de leads existentes, (3) Broad audience com Creative Advantage+. Frequência precisa voltar abaixo de 5x.</div>
+      <div class="rec-meta">
+        <span class="badge badge-green">Meta: alcance 350k+ em julho</span>
+        <span class="badge badge-blue">Prazo: 48h</span>
+      </div>
+    </div>
+
+    <div class="rec-card alta">
+      <div class="rec-header">
+        <span class="badge badge-yellow">🟠 ALTA</span>
+        <span class="rec-title">R3 — Realocar budget: Cluster C → Cluster A</span>
+      </div>
+      <div class="rec-body">Reduzir Fisiatria, Neurologia e Clínica Médica em 20% cada. Aumentar DRC online e Ancliplay em 30%. Ganho estimado: -25 leads nas campanhas de CPL alto, +40 leads nas de CPL baixo — saldo positivo de 15 leads com mesmo gasto.</div>
+      <div class="rec-meta">
+        <span class="badge badge-green">Ganho estimado: +15 leads/mês</span>
+        <span class="badge badge-blue">Prazo: esta semana</span>
+      </div>
+    </div>
+
+    <div class="rec-card alta">
+      <div class="rec-header">
+        <span class="badge badge-yellow">🟠 ALTA</span>
+        <span class="rec-title">R4 — Pausar Dermatologia Felina v2 e revisar criativos</span>
+      </div>
+      <div class="rec-body">Pausar a versão com CPL R$33,38 (9 leads). Manter a versão R$27,83 (25 leads) mas com criativos novos. Testar abordagem focada no veterinário especialista em felinos, não no tutor de gato.</div>
+      <div class="rec-meta">
+        <span class="badge badge-green">Meta: CPL abaixo de R$20</span>
+        <span class="badge badge-blue">Prazo: esta semana</span>
+      </div>
+    </div>
+
+    <div class="rec-card media">
+      <div class="rec-header">
+        <span class="badge badge-blue">🟡 MÉDIA</span>
+        <span class="rec-title">R5 — Criar campanha Google Search para non-branded</span>
+      </div>
+      <div class="rec-body">"pós graduação medicina veterinária" já tem QS9 com 418 cliques em junho. Criar campanha separada com budget R$500–R$1.000/mês para diversificar além de branded keywords e reduzir risco de dependência.</div>
+      <div class="rec-meta">
+        <span class="badge badge-green">Meta: +50–80 conv./mês de tráfego novo</span>
+        <span class="badge badge-blue">Prazo: próximas 2 semanas</span>
+      </div>
+    </div>
+
+    <!-- SCORE DE SAÚDE -->
+    <div class="section-header" style="margin-top:24px">🏆 Score de Saúde das Plataformas</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Meta Ads <span class="badge badge-yellow" style="margin-left:8px">5,5/10</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="color:var(--text-secondary)">Eficiência de Custo</span><span>6/10</span></div>
+            <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"><div style="width:60%;height:100%;background:var(--color-yellow);border-radius:2px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="color:var(--text-secondary)">Qualidade de Audiência</span><span style="color:var(--color-red)">4/10</span></div>
+            <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"><div style="width:40%;height:100%;background:var(--color-red);border-radius:2px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="color:var(--text-secondary)">Tendência de Performance</span><span style="color:var(--color-red)">5/10</span></div>
+            <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"><div style="width:50%;height:100%;background:var(--color-yellow);border-radius:2px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="color:var(--text-secondary)">Diversificação de Risco</span><span style="color:var(--color-green)">7/10</span></div>
+            <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"><div style="width:70%;height:100%;background:var(--color-green);border-radius:2px"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Google Ads <span class="badge badge-yellow" style="margin-left:8px">5,9/10</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="color:var(--text-secondary)">Eficiência de Custo</span><span>7/10</span></div>
+            <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"><div style="width:70%;height:100%;background:var(--color-yellow);border-radius:2px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="color:var(--text-secondary)">Qualidade de Audiência</span><span style="color:var(--color-green)">9/10</span></div>
+            <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"><div style="width:90%;height:100%;background:var(--color-green);border-radius:2px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="color:var(--text-secondary)">Tendência de Performance</span><span style="color:var(--color-red)">4/10</span></div>
+            <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"><div style="width:40%;height:100%;background:var(--color-red);border-radius:2px"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="color:var(--text-secondary)">Diversificação de Risco</span><span style="color:var(--color-red)">3/10</span></div>
+            <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px"><div style="width:30%;height:100%;background:var(--color-red);border-radius:2px"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// NAV
+function showTab(tab) {
+  document.querySelectorAll('.main').forEach(m => m.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// CHART DEFAULTS
+Chart.defaults.color = '#8b9bc8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+Chart.defaults.font.size = 11;
+
+// DONUT — Investimento
+new Chart(document.getElementById('chartDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Meta Ads', 'Google Ads'],
+    datasets: [{
+      data: [42846.95, 4478.86],
+      backgroundColor: ['rgba(139,92,246,0.8)', 'rgba(59,130,246,0.8)'],
+      borderColor: ['#8b5cf6', '#3b82f6'],
+      borderWidth: 2,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '70%',
+    plugins: {
+      legend: {
+        position: 'right',
+        labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' }
+      },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => ` R$${ctx.parsed.toLocaleString('pt-BR', {minimumFractionDigits:2})} (${(ctx.parsed / 47325.81 * 100).toFixed(1)}%)`
+        }
+      }
+    }
+  }
+});
+
+// LEADS TREND — Comparativo
+new Chart(document.getElementById('chartLeadsTrend'), {
+  type: 'bar',
+  data: {
+    labels: ['Meta Ads', 'Google Ads', 'Total'],
+    datasets: [
+      {
+        label: 'Junho 2026',
+        data: [2112, 300, 2412],
+        backgroundColor: 'rgba(139,92,246,0.7)',
+        borderColor: '#8b5cf6',
+        borderWidth: 1,
+        borderRadius: 4
+      },
+      {
+        label: 'Maio 2026',
+        data: [2096, 380, 2476],
+        backgroundColor: 'rgba(59,130,246,0.4)',
+        borderColor: '#3b82f6',
+        borderWidth: 1,
+        borderRadius: 4
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { beginAtZero: true }
+    }
+  }
+});
+
+// GOOGLE DAILY — conversões
+new Chart(document.getElementById('chartGoogleDaily'), {
+  type: 'line',
+  data: {
+    labels: Array.from({length:30}, (_,i) => `${i+1}/06`),
+    datasets: [{
+      label: 'Conversões/dia',
+      data: [14.17,13.92,10.25,8.44,10.03,16.47,5.00,13.26,13.06,9.65,9.48,11.07,12.36,4.88,24.20,2.63,4.98,8.52,12.12,16.56,8.50,7.07,12.50,6.96,8.50,6.95,3.00,6.57,10.89,7.89],
+      borderColor: '#3b82f6',
+      backgroundColor: 'rgba(59,130,246,0.08)',
+      fill: true,
+      tension: 0.35,
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      pointBackgroundColor: '#3b82f6'
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
+      y: { beginAtZero: true }
+    }
+  }
+});
+
+// META CPL por campanha
+new Chart(document.getElementById('chartMetaCPL'), {
+  type: 'bar',
+  data: {
+    labels: ['Ancliplay','DRC Online','DRC Online v2','Endocrino.','Integrativa','Pneumologia','Hematologia','Neurologia','Fisiatria'],
+    datasets: [{
+      label: 'CPL (R$)',
+      data: [8.09, 9.50, 13.69, 16.57, 16.18, 22.70, 20.31, 24.22, 26.97],
+      backgroundColor: [
+        'rgba(16,185,129,0.7)','rgba(16,185,129,0.7)','rgba(16,185,129,0.7)',
+        'rgba(139,92,246,0.7)','rgba(139,92,246,0.7)',
+        'rgba(245,158,11,0.7)','rgba(245,158,11,0.7)',
+        'rgba(239,68,68,0.7)','rgba(239,68,68,0.7)'
+      ],
+      borderColor: [
+        '#10b981','#10b981','#10b981',
+        '#8b5cf6','#8b5cf6',
+        '#f59e0b','#f59e0b',
+        '#ef4444','#ef4444'
+      ],
+      borderWidth: 1,
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { beginAtZero: true, ticks: { callback: v => 'R$'+v } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// FUNIL comparativo
+new Chart(document.getElementById('chartFunil'), {
+  type: 'bar',
+  data: {
+    labels: ['Alcance (k)', 'Cliques (k)', 'Leads'],
+    datasets: [
+      {
+        label: 'Junho 2026',
+        data: [289.342, 20.813, 2412],
+        backgroundColor: 'rgba(139,92,246,0.7)',
+        borderColor: '#8b5cf6',
+        borderWidth: 1,
+        borderRadius: 4
+      },
+      {
+        label: 'Maio 2026',
+        data: [358.356, 25.805, 2476],
+        backgroundColor: 'rgba(59,130,246,0.4)',
+        borderColor: '#3b82f6',
+        borderWidth: 1,
+        borderRadius: 4
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { beginAtZero: true }
+    }
+  }
+});
+</script>
+</body>
+</html>
